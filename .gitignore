@@ -1,0 +1,6 @@
+# Per-run state and output of the labs
+.state/
+out/
+
+# Python bytecode
+__pycache__/

@@ -1,0 +1,44 @@
+# A three-node Elasticsearch cluster small enough for a laptop.
+# Every node is master-eligible and holds data: elections behave the same
+# as with dedicated masters, at a fraction of the memory.
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: es-quorum
+spec:
+  version: 9.6.0
+  nodeSets:
+  - name: node
+    count: 3
+    config:
+      node.roles: ["master", "data", "ingest"]
+      # Avoids having to raise vm.max_map_count on the host.
+      node.store.allow_mmap: false
+    podTemplate:
+      spec:
+        containers:
+        - name: elasticsearch
+          resources:
+            # Elasticsearch sizes its heap to about half of the limit.
+            requests:
+              memory: 1Gi
+              cpu: 250m
+            limits:
+              memory: 1Gi
+        affinity:
+          # Exactly one Elasticsearch node per worker, so that stopping a
+          # worker takes down exactly one node, like losing a machine.
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  elasticsearch.k8s.elastic.co/cluster-name: es-quorum
+              topologyKey: kubernetes.io/hostname
+    volumeClaimTemplates:
+    - metadata:
+        name: elasticsearch-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

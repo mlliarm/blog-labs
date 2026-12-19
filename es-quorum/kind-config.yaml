@@ -1,0 +1,12 @@
+# One control plane and four workers. Each worker plays one "machine":
+# three run an Elasticsearch node each, the fourth is spare until the
+# cluster is scaled to four nodes (experiment 6).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: es-quorum
+nodes:
+- role: control-plane
+- role: worker
+- role: worker
+- role: worker
+- role: worker
